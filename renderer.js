@@ -1,3 +1,83 @@
+// Mock Electron APIs for standard browser preview and visual QA
+if (typeof window.api === 'undefined') {
+  console.log("Running in standard web browser - exposing mock window.api");
+  
+  const listeners = {
+    progress: [],
+    success: [],
+    error: []
+  };
+
+  window.api = {
+    getDefaultDownloadDir: async () => "/users/preview/downloads",
+    selectFolder: async () => "/users/preview/custom_folder",
+    openFolder: async (dir) => { console.log("Open folder:", dir); return { success: true }; },
+    openFile: async (file) => { console.log("Open file:", file); return { success: true }; },
+    getVideoInfo: async (url) => {
+      // Simulate network delay
+      await new Promise(r => setTimeout(r, 1500));
+      return {
+        success: true,
+        title: "Yoinks Kinetic Loom UI - Fluid 3D Motion Showcase",
+        uploader: "Design Team",
+        thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&q=80",
+        duration: 324,
+        url: url,
+        formats: [
+          { format_id: "1", resolution: "1080p", ext: "mp4", hasVideo: true, note: "Best Visual Quality" },
+          { format_id: "2", resolution: "720p", ext: "mp4", hasVideo: true, note: "Balanced Quality" },
+          { format_id: "3", resolution: "480p", ext: "mp4", hasVideo: true }
+        ]
+      };
+    },
+    startDownload: async (options) => {
+      const downloadId = Math.floor(Math.random() * 1000000);
+      
+      // Simulate download progress steps
+      let pct = 0;
+      const interval = setInterval(() => {
+        pct += Math.random() * 8 + 2;
+        if (pct >= 100) {
+          pct = 100;
+          clearInterval(interval);
+          
+          // Trigger success event
+          listeners.success.forEach(cb => cb({
+            downloadId,
+            filepath: "/users/preview/downloads/visual_showcase.mp4",
+            filename: "visual_showcase.mp4"
+          }));
+        } else {
+          // Trigger progress event
+          const speed = (Math.random() * 15 + 5).toFixed(1); // 5-20 MiB/s
+          listeners.progress.forEach(cb => cb({
+            downloadId,
+            percentage: pct,
+            speed: `${speed} MiB/s`,
+            size: `${(pct * 1.5).toFixed(1)} MiB`,
+            eta: `${Math.ceil((100 - pct) / 8)}s`
+          }));
+        }
+      }, 350);
+
+      return downloadId;
+    },
+    cancelDownload: async (downloadId) => {
+      console.log("Download cancelled:", downloadId);
+      return true;
+    },
+    onDownloadProgress: (callback) => {
+      listeners.progress.push(callback);
+    },
+    onDownloadSuccess: (callback) => {
+      listeners.success.push(callback);
+    },
+    onDownloadError: (callback) => {
+      listeners.error.push(callback);
+    }
+  };
+}
+
 // Elements
 const urlInput = document.getElementById('url-input');
 const clearBtn = document.getElementById('clear-btn');
@@ -37,9 +117,14 @@ let currentVideoInfo = null;
 let currentFormatType = 'video'; // 'video' or 'audio'
 let activeDownloadId = null;
 let downloadsHistory = [];
+let loom = null;
 
 // Init UI
 async function init() {
+  // Instantiate visualizer
+  loom = new LoomVisualizer('loom-canvas');
+  if (loom) loom.setState('idle');
+
   // Get default download folder
   selectedDirectory = await window.api.getDefaultDownloadDir();
   destinationPath.textContent = selectedDirectory;
@@ -109,6 +194,7 @@ function handleUrlInput() {
 
   // Simple URL validation prefix
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('www.')) {
+    if (loom) loom.setState('typing');
     // Wait for user to stop typing (800ms) before analyzing
     typingTimer = setTimeout(() => {
       analyzeLink(url);
@@ -127,12 +213,14 @@ function resetAnalysisState() {
   yoinkBtn.disabled = true;
   yoinkBtn.querySelector('.btn-text').textContent = 'Yoink Video';
   currentVideoInfo = null;
+  if (loom) loom.setState('idle');
 }
 
 // Call main process to analyze URL
 async function analyzeLink(url) {
   resetAnalysisState();
   analysisLoader.classList.remove('hidden');
+  if (loom) loom.setState('analyzing');
 
   try {
     const result = await window.api.getVideoInfo(url);
@@ -140,12 +228,14 @@ async function analyzeLink(url) {
 
     if (!result.success) {
       showError(result.error || 'Failed to inspect link. Ensure the link is correct and you have internet access.');
+      if (loom) loom.setState('error');
       return;
     }
 
     // Success! Display preview
     currentVideoInfo = result;
     displayVideoPreview(result);
+    if (loom) loom.setState('idle');
   } catch (err) {
     analysisLoader.classList.add('hidden');
     showError('An unexpected error occurred while analyzing: ' + err.message);
@@ -277,6 +367,7 @@ async function startDownload() {
   yoinkBtn.disabled = true;
   urlInput.disabled = true;
   changeDestBtn.disabled = true;
+  if (loom) loom.setState('downloading');
 
   const formatId = resolutionSelect.value;
 
@@ -310,6 +401,21 @@ function updateDownloadProgress(data) {
   downloadSpeed.textContent = data.speed;
   downloadSize.textContent = data.size;
   downloadEta.textContent = data.eta;
+
+  // Parse download speed to pass to visualizer
+  let speedMiB = 0;
+  if (data.speed) {
+    const match = data.speed.match(/([\d.]+)\s*(\w+)/);
+    if (match) {
+      const val = parseFloat(match[1]);
+      const unit = match[2].toLowerCase();
+      if (unit.startsWith('ki')) speedMiB = val / 1024;
+      else if (unit.startsWith('mi')) speedMiB = val;
+      else if (unit.startsWith('gi')) speedMiB = val * 1024;
+      else speedMiB = val / (1024 * 1024);
+    }
+  }
+  if (loom) loom.setDownloadMetrics(data.percentage, speedMiB);
 }
 
 // Download Success Handler
@@ -327,6 +433,9 @@ function handleDownloadSuccess(data) {
   changeDestBtn.disabled = false;
   yoinkBtn.classList.remove('disabled');
   yoinkBtn.disabled = false;
+
+  // Trigger Loom completion effect
+  if (loom) loom.triggerSuccessFlash();
 
   // Add to local history
   const newItem = {
@@ -362,10 +471,13 @@ function handleDownloadError(data) {
   yoinkBtn.disabled = false;
   activeDownloadId = null;
 
+  if (loom) loom.setState('error');
+
   showError(data.error || 'Download failed unexpectedly. Check your connection or format settings.');
   
   setTimeout(() => {
     downloadSection.classList.add('hidden');
+    if (loom) loom.setState('idle');
   }, 4000);
 }
 
@@ -381,6 +493,8 @@ async function cancelDownload() {
       yoinkBtn.classList.remove('disabled');
       yoinkBtn.disabled = false;
       activeDownloadId = null;
+      
+      if (loom) loom.setState('idle');
       
       setTimeout(() => {
         downloadSection.classList.add('hidden');
