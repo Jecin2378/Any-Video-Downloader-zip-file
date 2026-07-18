@@ -1,0 +1,23 @@
+{
+  "name": "yoinks",
+  "version": "1.0.0",
+  "description": "A beautiful video/audio downloader powered by yt-dlp",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "shortcut": "powershell -ExecutionPolicy Bypass -File create-shortcut.ps1",
+    "package": "electron-packager . Yoinks --platform=win32 --arch=x64 --out=dist --overwrite --ignore=dist --ignore=create-shortcut.ps1",
+    "dist": "npm run package && powershell -Command \"Compress-Archive -Path dist/Yoinks-win32-x64/* -DestinationPath dist/Yoinks-win32-x64.zip -Force\""
+  },
+  "keywords": [
+    "downloader",
+    "yt-dlp",
+    "electron"
+  ],
+  "author": "Antigravity",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-packager": "^17.1.2"
+  }
+}
