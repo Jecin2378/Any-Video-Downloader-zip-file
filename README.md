@@ -14,7 +14,8 @@ A fast, lightweight, cross-platform desktop application for downloading videos f
 
 ## 📸 Screenshots
 
-> Add screenshots of the application here.
+> <img width="1910" height="1007" alt="image" src="https://github.com/user-attachments/assets/21c9ae4a-33ac-46ce-a16e-26bb7d8bb05e" />
+
 
 ## 🚀 Installation
 
