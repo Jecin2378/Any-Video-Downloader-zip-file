@@ -470,6 +470,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .destination-label {
@@ -485,6 +486,9 @@ body {
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Buttons */
@@ -958,4 +962,149 @@ body {
   color: rgba(16, 185, 129, 0.5);
   text-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
   letter-spacing: 2px;
+}
+
+/* ==========================================
+   Responsive Design & Device Compatibility
+   ========================================== */
+
+/* Tablet & Mobile Screens */
+@media (max-width: 768px) {
+  .app-container {
+    padding: 16px 16px 48px 16px;
+  }
+
+  .logo-text {
+    font-size: 40px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+  }
+  
+  .tagline {
+    font-size: 13px;
+  }
+
+  /* Prevent iOS automatic zoom on text input focus */
+  #url-input {
+    font-size: 16px;
+  }
+}
+
+/* Small Screens (e.g. mobile devices/link previews) */
+@media (max-width: 600px) {
+  .preview-layout {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .thumbnail-container {
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .details-container {
+    width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+
+  .video-title, .video-channel {
+    text-align: center;
+    width: 100%;
+  }
+
+  .tab-selector {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .custom-select {
+    max-width: 100%;
+  }
+
+  .download-details-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  
+  .history-item {
+    padding: 14px 16px;
+  }
+
+  .history-item-details {
+    margin-right: 12px;
+  }
+
+  .history-item-actions {
+    gap: 6px;
+  }
+
+  .action-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .action-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+/* Extra Small Screens / Mobile viewports (<= 480px) */
+@media (max-width: 480px) {
+  .logo-text {
+    font-size: 32px;
+  }
+
+  .logo-container {
+    gap: 8px;
+  }
+
+  .destination-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .destination-info {
+    align-items: center;
+  }
+
+  .secondary-btn {
+    justify-content: center;
+  }
+
+  .history-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .history-item-details {
+    margin-right: 0;
+    align-items: center;
+    text-align: center;
+  }
+
+  .history-item-actions {
+    justify-content: center;
+  }
+}
+
+/* Very Tiny Screens (<= 360px) */
+@media (max-width: 360px) {
+  .download-details-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .logo-text {
+    font-size: 28px;
+  }
 }
